@@ -1,5 +1,8 @@
 ---
 # tasks file for ansible-role-binaries
+# Binaries are installed to /usr/local/bin by default, which is on
+# every user's PATH. Tasks use become for writing to system directories.
+
 - name: Ensure {{ temp_dir }} is present
   file:
     path: "{{ temp_dir }}"
@@ -9,6 +12,8 @@
   file:
     path: "{{ local_bin_dir }}"
     state: directory
+    mode: '0755'
+  become: true
 
 - name: Downloading binaries
   get_url:
@@ -16,6 +21,7 @@
     dest: "{{ temp_dir }}"
   register: download
   loop: "{{ binaries }}"
+  become: true
 
 - name: Extracting packages
   unarchive:
@@ -34,6 +40,7 @@
     dest: "{{ (local_bin_dir,  item.item.name ) | path_join }}"
     mode: 0755
   loop: "{{ download.results }}"
+  become: true
 
 - name: Creating file with test data
   copy:
