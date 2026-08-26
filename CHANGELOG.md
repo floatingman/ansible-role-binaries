@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Track installed binaries in `installed_binaries_file` and delete binaries from `local_bin_dir` that were removed from the `binaries` list
+
 ## [1.0.0] - 2021-09-11
 
 - **Breaking Change**

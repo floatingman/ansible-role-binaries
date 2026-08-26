@@ -337,3 +337,36 @@
     - name: "Include ansible-role-binaries"
       include_role:
         name: "ansible-role-binaries"
+
+- name: Converge - remove binaries deleted from the list
+  hosts: all
+  vars:
+    kubectl_version: 1.18.0
+    binaries:
+      - name: kubectl
+        url: "https://storage.googleapis.com/kubernetes-release/release/v{{ kubectl_version }}/bin/linux/amd64/kubectl"
+  tasks:
+    - name: Creating file not managed by this role
+      copy:
+        dest: "~/.local/bin/not-managed-by-role"
+        content: keep
+        mode: 0755
+
+    - name: "Include ansible-role-binaries"
+      include_role:
+        name: "ansible-role-binaries"
+
+    - name: Finding files in binary dir
+      find:
+        paths: "~/.local/bin"
+      register: binary_dir
+
+    - name: Assert removed binaries are deleted and kept binaries remain
+      vars:
+        current_files: "{{ binary_dir.files | map(attribute='path') | map('basename') | list }}"
+      assert:
+        that:
+          - "'kubectl' in current_files"
+          - "'not-managed-by-role' in current_files"
+          - "'jq' not in current_files"
+          - "'yq' not in current_files"

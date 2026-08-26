@@ -10,6 +10,23 @@
     path: "{{ local_bin_dir }}"
     state: directory
 
+- name: Reading list of installed binaries
+  slurp:
+    src: "{{ installed_binaries_file }}"
+  register: installed_binaries_slurp
+  failed_when: false
+  changed_when: false
+
+- name: Setting fact with installed binaries
+  set_fact:
+    installed_binaries: "{{ installed_binaries_slurp.content | b64decode | from_json if installed_binaries_slurp.content is defined else [] }}"
+
+- name: Removing binaries that are no longer in the binaries list
+  file:
+    path: "{{ (local_bin_dir, item) | path_join }}"
+    state: absent
+  loop: "{{ installed_binaries | difference(binaries | map(attribute='name') | list) }}"
+
 - name: Downloading binaries
   get_url:
     url: "{{ item.url }}"
@@ -40,6 +57,13 @@
     dest: "{{ temp_dir }}/binaries.txt"
     content: "{{ binaries }}"
   when: is_test is defined and is_test == True
+
+- name: Saving list of installed binaries
+  copy:
+    dest: "{{ installed_binaries_file }}"
+    content: "{{ binaries | map(attribute='name') | list | to_nice_json }}"
+    mode: 0644
+
 
 - name: Ensure {{ temp_dir }} is deleted
   file:
