@@ -5,6 +5,13 @@
     path: "{{ temp_dir }}"
     state: directory
 
+- name: Check whether {{ temp_dir }} exists
+  # check mode only simulates the task above, so extraction and the copy to the
+  # binary dir must wait for a real run to create it
+  stat:
+    path: "{{ temp_dir }}"
+  register: temp_dir_stat
+
 - name: Ensure {{ local_bin_dir }} is present
   file:
     path: "{{ local_bin_dir }}"
@@ -43,6 +50,7 @@
   loop: "{{ download.results }}"
   when:
     - item.item.extract is defined and item.item.extract == True
+    - not (ansible_check_mode and not temp_dir_stat.stat.exists)
 
 - name: Copy files to binary dir
   copy:
@@ -51,6 +59,7 @@
     dest: "{{ (local_bin_dir,  item.item.name ) | path_join }}"
     mode: 0755
   loop: "{{ download.results }}"
+  when: not (ansible_check_mode and not temp_dir_stat.stat.exists)
 
 - name: Creating file with test data
   copy:
